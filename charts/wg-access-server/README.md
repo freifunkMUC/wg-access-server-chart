@@ -39,9 +39,9 @@ Because IPv6 on Kubernetes is disabled by default in most clusters and can't be 
 - `config.wireguard.mtu` must be between 1 and 65535 now, otherwise the server refuses to start. The default (`1420`) is fine.
 - No database migrations; the upgrade needs no backup beyond your usual one.
 
-## Upgrading to 1.4.1
+## Upgrading to 1.5.0
 
-- The chart has no default for `wireguard.config.privateKey` and `web.config.adminPassword` any more. Set both, or use `existingSecret`; otherwise the installation or upgrade stops with an error. Installations that already set both need no change.
+- The chart has no default for `wireguard.config.privateKey` and `web.config.adminPassword` any more. Set both, or use `existingSecret`; otherwise the installation or upgrade stops with an error. Installations that already set both need no change; `helm get values <release>` shows what you set.
 - If you used the old defaults, replace both. With a new key the server's public key changes, so **every client needs a new configuration**: change `PublicKey` in the `[Peer]` section or add the device again.
 
 ## Uninstalling the Chart

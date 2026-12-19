@@ -64,7 +64,7 @@ The admin password. The former default is refused too: --reuse-values carries it
 {{- define "wg-access-server.adminPassword" -}}
 {{- $password := toString (default "" .Values.web.config.adminPassword) -}}
 {{- if not $password -}}
-{{- fail "web.config.adminPassword is required: set it, use web.config.existingSecret, or set web.config.basicAuthEnabled to false" -}}
+{{- fail "web.config.adminPassword is required: set it, use web.config.existingSecret, or set web.config.basicAuthEnabled to false if another login such as OIDC is configured" -}}
 {{- else if eq $password "admin" -}}
 {{- fail "web.config.adminPassword must not be \"admin\", the former default of this chart" -}}
 {{- end -}}
@@ -72,13 +72,16 @@ The admin password. The former default is refused too: --reuse-values carries it
 {{- end -}}
 
 {{/*
-The WireGuard private key. The key older charts shipped as default is public and refused (compared by SHA-256).
+The WireGuard private key. The key older charts shipped as default is public and refused. Compared is the SHA-256 of
+the first 42 characters: the 43rd carries two unused bits, so the same key has several spellings.
 */}}
 {{- define "wg-access-server.privateKey" -}}
-{{- $key := trim (toString (default "" .Values.wireguard.config.privateKey)) -}}
+{{- $key := regexReplaceAll "\\s" (toString (default "" .Values.wireguard.config.privateKey)) "" -}}
 {{- if not $key -}}
 {{- fail "wireguard.config.privateKey is required: generate one with `wg genkey`, or use wireguard.config.existingSecret" -}}
-{{- else if eq (sha256sum $key) "ef6d4db746e33fce98912269d6fc193f217f435621c9e3e0e4888e7d65067903" -}}
+{{- else if not (regexMatch "^[A-Za-z0-9+/]{43}=$" $key) -}}
+{{- fail "wireguard.config.privateKey is not a WireGuard key: generate one with `wg genkey`" -}}
+{{- else if eq (sha256sum (substr 0 42 $key)) "42a1ee0052ded9f4fa235d42fd5702dedb69c60be7f977b1f6bae32d8cbfb0f9" -}}
 {{- fail "wireguard.config.privateKey is the published default of older charts: generate an own key with `wg genkey`" -}}
 {{- end -}}
 {{- $key -}}
