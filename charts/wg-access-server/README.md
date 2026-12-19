@@ -34,6 +34,13 @@ If no admin password is set, the Chart generates a random one. You can retrieve 
 - `wireguard.preUp`/`postUp`/`preDown`/`postDown` are only run if the config file is writable by its owner alone; the ConfigMap mount is mode 0644, so they do not work through this chart.
 - Settings not listed here (GitHub sign-in, TOTP, `policyMapping`, ...) go under `config.auth` / `secretConfig.config`, see the [auth docs](https://github.com/freifunkMUC/wg-access-server/blob/v1.3.0/docs/auth.md).
 
+## Upgrading to 1.4.0 (wg-access-server v1.4.0)
+
+- The server clamps the TCP MSS of the clients' connections to the tunnel MTU (`config.wireguard.mtu`), chain `WG_ACCESS_SERVER_MSS` in the `mangle` table.
+- With `config.vpn.firewall: iptables` (the default) the clamp needs the kernel module `xt_TCPMSS` on the node. Without it the server still starts, logs a warning and does not clamp. `nftables` needs no module.
+- `config.wireguard.mtu` must be between 1 and 65535 now, otherwise the server refuses to start. The default (`1420`) is fine.
+- No database migrations; the upgrade needs no backup beyond your usual one.
+
 ## Uninstalling the Chart
 
 To uninstall/delete the `wireguard` deployment:
@@ -99,7 +106,8 @@ ingress:
 | config.enableApiTokens | bool | `false` | Let users create API tokens for scripts. |
 | config.apiTokenMaxLifetime | string | `0s` | Longest an API token works, e.g. `720h`. `0s` is no cap (a bare number is rejected). |
 | config.httpEnabled | bool | server default `true` | Serve the web UI over plain HTTP too. If `false`, adjust the probes to HTTPS. |
-| config.vpn.firewall | string | `iptables` | `iptables`, `nftables` or `none`. Access policies need `nftables`. |
+| config.wireguard.mtu | int | `1420` | MTU of the server-side interface, 1-65535. The TCP MSS of the clients is clamped to it. |
+| config.vpn.firewall | string | `iptables` | `iptables`, `nftables` or `none`. Access policies need `nftables`. With `iptables` the MSS clamp needs the kernel module `xt_TCPMSS`. |
 | config.auth.sessionStore.maxAge | string | `720h` (server default) | Web session lifetime. |
 | config.auth.sessionStore.secure | bool | `false` | Mark the session cookie `Secure` (HTTPS only). Added in wg-access-server v1.1.0. Breaks login if any user reaches the UI over plain HTTP. |
 | secretConfig.config | object | `{}` | Secret config overlay merged on top of `config`. |
