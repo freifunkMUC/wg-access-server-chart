@@ -47,6 +47,8 @@ config:
     # The wireguard network interface name
     interface: wg0
     # The maximum transmission unit (MTU) to be used on the server-side interface.
+    # Must be 1-65535, the server refuses to start otherwise (wg-access-server
+    # >= v1.4.0). The TCP MSS of the clients' connections is clamped to it.
     mtu: 1420
   vpn:
     # The VPN IPv4 network range. VPN clients will be assigned IP addresses in this range. Set to 0 to disable IPv4.
@@ -68,6 +70,8 @@ config:
     # How the forwarding rules are set up: iptables, nftables or none
     # (wg-access-server >= v1.3.0). nftables is required for access policies
     # (vpn.policies); the image ships nft and NET_ADMIN is sufficient.
+    # The MSS clamp (wireguard.mtu) needs the kernel module xt_TCPMSS with
+    # iptables; without it the server starts, logs a warning and does not clamp.
     firewall: iptables
     # Deprecated since v1.3.0, the same as `firewall: none`.
     disableIPTables: false
