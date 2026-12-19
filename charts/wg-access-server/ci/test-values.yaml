@@ -1,0 +1,7 @@
+# Values for chart-testing only: a throwaway key and password, never use them.
+web:
+  config:
+    adminPassword: "chart-testing-only"
+wireguard:
+  config:
+    privateKey: "2IJk0Ii3RgyQzTm5bePnfd+zX+fjLh2GgEWHnYdMXVI="

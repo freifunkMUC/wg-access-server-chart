@@ -133,7 +133,8 @@ web:
       adminUsername: "adminUsername"
       adminPassword: "adminPassword"
     adminUsername: "admin"
-    adminPassword: "admin"
+    # REQUIRED unless existingSecret is set or basicAuthEnabled is false.
+    adminPassword: ""
     basicAuthEnabled: true
   service:
     annotations: {}
@@ -146,8 +147,8 @@ wireguard:
     existingSecret:
     secretRefKeys:
       privateKey: "privateKey"
-    # REQUIRED: Set this value explicitly before deployment, or use existingSecret.
-    privateKey: "qJvFeHHuffBaPWx4veJGQqXw6j5zdo5cSOaBd1Z0Km4="
+    # REQUIRED unless existingSecret is set. Generate one with `wg genkey`.
+    privateKey: ""
   service:
     annotations: {}
     type: ClusterIP
