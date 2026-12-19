@@ -40,7 +40,7 @@ spec:
     {{- end }}
       {{- if or .Values.secretConfig.config .Values.secretConfig.existingSecret }}
         - name: merge-config
-          image: mikefarah/yq
+          image: mikefarah/yq:4
           command: ["sh", "-c", "yq '. *= load(\"/secret-config.yaml\")' /configmap-config.yaml > /merged-config/config.yaml "]
           volumeMounts:
             - mountPath: /merged-config
