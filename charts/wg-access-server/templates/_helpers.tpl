@@ -59,19 +59,29 @@ Create the name of the service account to use
 {{- end -}}
 
 {{/*
-Create a randomly generated admin password if none is supplied
+The admin password. The former default is refused too: --reuse-values carries it over from an older release.
 */}}
 {{- define "wg-access-server.adminPassword" -}}
-{{- if .Values.web.config.adminPassword -}}
-    {{ .Values.web.config.adminPassword }}
-{{- else -}}
-{{- $secret := (lookup "v1" "Secret" .Release.Namespace (include "wg-access-server.fullname" .)) -}}
-{{- if $secret -}}
-    {{-  $secret.data.adminPassword | b64dec -}}
-{{- else -}}
-    {{- randAlphaNum 20 -}}
+{{- $password := toString (default "" .Values.web.config.adminPassword) -}}
+{{- if not $password -}}
+{{- fail "web.config.adminPassword is required: set it, use web.config.existingSecret, or set web.config.basicAuthEnabled to false" -}}
+{{- else if eq $password "admin" -}}
+{{- fail "web.config.adminPassword must not be \"admin\", the former default of this chart" -}}
 {{- end -}}
+{{- $password -}}
 {{- end -}}
+
+{{/*
+The WireGuard private key. The key older charts shipped as default is public and refused (compared by SHA-256).
+*/}}
+{{- define "wg-access-server.privateKey" -}}
+{{- $key := trim (toString (default "" .Values.wireguard.config.privateKey)) -}}
+{{- if not $key -}}
+{{- fail "wireguard.config.privateKey is required: generate one with `wg genkey`, or use wireguard.config.existingSecret" -}}
+{{- else if eq (sha256sum $key) "ef6d4db746e33fce98912269d6fc193f217f435621c9e3e0e4888e7d65067903" -}}
+{{- fail "wireguard.config.privateKey is the published default of older charts: generate an own key with `wg genkey`" -}}
+{{- end -}}
+{{- $key -}}
 {{- end -}}
 
 

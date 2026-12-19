@@ -8,13 +8,11 @@ $ helm install wireguard --repo https://freifunkMUC.github.io/wg-access-server-c
 
 The command deploys wg-access-server on the Kubernetes cluster in the default configuration. The configuration section lists the parameters that can be configured during installation.
 
-A wireguard private key needs to be set in order for the pod to start successfully. Use `wg genkey` and append `--set wireguard.config.privateKey="<wg-private-key>"` to the command above.
+A WireGuard private key and an admin password have to be set, there are no defaults. Generate the key with `wg genkey` and append `--set wireguard.config.privateKey="<wg-private-key>" --set web.config.adminPassword="<password>"` to the command above, or use `wireguard.config.existingSecret` and `web.config.existingSecret`.
 
 Per default persistence is disabled and devices will not persist. To enable persistence, set `persistence.enabled`.
 
 Because IPv6 on Kubernetes is disabled by default in most clusters and can't be enabled on a per-pod basis, the default `values.yaml` disables it for the VPN as well. If you have a cluster with working IPv6, set `config: {}` in your `values.yaml` or specify a custom VPN-internal prefix under `config.vpn.cidrv6`.
-
-If no admin password is set, the Chart generates a random one. You can retrieve it using `kubectl get secret ...` as prompted by helm after installing the Chart.
 
 ### Metadata & Metrics
 
@@ -40,6 +38,11 @@ If no admin password is set, the Chart generates a random one. You can retrieve 
 - With `config.vpn.firewall: iptables` (the default) the clamp needs the kernel module `xt_TCPMSS` on the node. Without it the server still starts, logs a warning and does not clamp. `nftables` needs no module.
 - `config.wireguard.mtu` must be between 1 and 65535 now, otherwise the server refuses to start. The default (`1420`) is fine.
 - No database migrations; the upgrade needs no backup beyond your usual one.
+
+## Upgrading to 1.4.1
+
+- The chart has no default for `wireguard.config.privateKey` and `web.config.adminPassword` any more. Set both, or use `existingSecret`; otherwise the installation or upgrade stops with an error. Installations that already set both need no change.
+- If you used the old defaults, replace both. With a new key the server's public key changes, so **every client needs a new configuration**: change `PublicKey` in the `[Peer]` section or add the device again.
 
 ## Uninstalling the Chart
 
@@ -114,7 +117,7 @@ ingress:
 | secretConfig.existingSecret | string | `""` | Use an existing secret for secret config overlay. |
 | secretConfig.secretRefKeys.config | string | `"secretConfig"` | Secret key containing secret config overlay content. |
 | web.config.adminUsername | string | `"admin"` |  |
-| web.config.adminPassword | string | `""` | If omitted a random password will be generated and stored in the secret |
+| web.config.adminPassword | string | `""` | REQUIRED unless `web.config.existingSecret` is set or `web.config.basicAuthEnabled` is `false` |
 | web.config.basicAuthEnabled | bool | `true` | Enable HTTP basic auth for the web UI. |
 | web.config.existingSecret | string | `""` | Use an existing secret for web admin credentials. |
 | web.service.annotations | object | `{}` |  |
