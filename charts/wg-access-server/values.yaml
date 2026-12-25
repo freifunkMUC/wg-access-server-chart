@@ -27,7 +27,8 @@ config:
   # Collect device metadata logging (last handshake, RX/TX). Required for "Last seen" in the UI.
   enableMetadata: false
   # Expose device-level Prometheus metrics on /metrics. Requires enableMetadata to be effective.
-  enableDeviceMetrics: true
+  # off by default, as in the application: the metrics name every device and its owner
+  enableDeviceMetrics: false
   # Enable/Disable the automatic deletion of inactive devices.
   enableInactiveDeviceDeletion: false
   # The duration after which inactive devices are automatically deleted, if automatic deletion is enabled. A device is inactive if it has not been connected to the server for longer than the inactive device grace period. The duration format is the go duration string format
@@ -243,10 +244,17 @@ podLabels: {}
 # scrape-annotation-based service discovery (prometheus.io/scrape, etc).
 podAnnotations: {}
 
-# set securityContext for the application pod. With some kernel versions, adding the
-# 'NET_RAW' capability might be required for the iptables table to be initialized.
+# set securityContext for the application container. Replacing this value replaces the whole
+# block, so keep NET_ADMIN: the server configures the WireGuard interface itself. With some
+# kernel versions, adding 'NET_RAW' as well is required for the iptables table to initialize.
+# readOnlyRootFilesystem is not set: the server writes its sqlite database below /data, and
+# with storage.enabled it still needs a writable /tmp.
 securityContext:
+  allowPrivilegeEscalation: false
+  seccompProfile:
+    type: RuntimeDefault
   capabilities:
+    drop: ['ALL']
     add: ['NET_ADMIN']
 
 resources: {}

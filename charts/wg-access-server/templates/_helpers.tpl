@@ -48,17 +48,6 @@ app.kubernetes.io/instance: {{ include "wg-access-server.name" . }}
 {{- end -}}
 
 {{/*
-Create the name of the service account to use
-*/}}
-{{- define "wg-access-server.serviceAccountName" -}}
-{{- if .Values.serviceAccount.create -}}
-    {{ default (include "wg-access-server.fullname" .) .Values.serviceAccount.name }}
-{{- else -}}
-    {{ default "default" .Values.serviceAccount.name }}
-{{- end -}}
-{{- end -}}
-
-{{/*
 The admin password. The former default is refused too: --reuse-values carries it over from an older release.
 */}}
 {{- define "wg-access-server.adminPassword" -}}

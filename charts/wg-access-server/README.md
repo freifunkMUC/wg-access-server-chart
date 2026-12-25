@@ -17,7 +17,9 @@ Because IPv6 on Kubernetes is disabled by default in most clusters and can't be 
 ### Metadata & Metrics
 
 - `config.enableMetadata`: Collect device metadata (last handshake, RX/TX). Required for "Last seen" in the web UI. Defaults to `false`.
-- `config.enableDeviceMetrics`: Expose device-level Prometheus metrics on `/metrics`. Defaults to `true` and only has an effect when metadata collection is enabled.
+- `config.enableDeviceMetrics`: Expose device-level Prometheus metrics on `/metrics`. Defaults to `false` and only has an effect when metadata collection is enabled.
+  These metrics name every device and, with `config.enableMetadata`, its owner, so anything that can reach the pod's
+  HTTP port can read who is connected. In a cluster without a NetworkPolicy that is every pod, VPN clients included.
 - `config.metrics.basicAuth.username` / `config.metrics.basicAuth.passwordHash`: Protect the `/metrics` endpoint with HTTP Basic Auth (bcrypt hash). Leave empty to keep it public.
 
 ## Upgrading to 1.3.0 (wg-access-server v1.3.0)
@@ -43,6 +45,34 @@ Because IPv6 on Kubernetes is disabled by default in most clusters and can't be 
 
 - The chart has no default for `wireguard.config.privateKey` and `web.config.adminPassword` any more. Set both, or use `existingSecret`; otherwise the installation or upgrade stops with an error. Installations that already set both need no change; `helm get values <release>` shows what you set.
 - If you used the old defaults, replace both. With a new key the server's public key changes, so **every client needs a new configuration**: change `PublicKey` in the `[Peer]` section or add the device again.
+
+## Upgrading to 1.6.0 (wg-access-server v1.5.0)
+
+- `config.enableDeviceMetrics` now defaults to `false`, as in the application. Set it to `true` to keep the old behaviour.
+- The container now drops all capabilities but `NET_ADMIN`, forbids privilege escalation and asks for the `RuntimeDefault`
+  seccomp profile; `/lib/modules` is mounted read-only and the pod gets no service account token. Replacing
+  `securityContext` replaces that whole block, so carry `NET_ADMIN` over. `readOnlyRootFilesystem` is deliberately not set.
+- With `fullnameOverride` and `persistence.enabled`, the Deployment asked for a claim that the chart never created and the
+  pod stayed `Pending`. Both now use the same name. An install that worked around it with `persistence.existingClaim` keeps
+  working.
+- `replicas` greater than 1 without `storage.enabled` is refused: every pod would open its own sqlite database. A
+  `storage.uri` without `storage.enabled` is refused too, instead of being ignored.
+- With `hostNetwork: true` the deployment strategy defaults to `Recreate`: two pods cannot share the host's ports.
+
+### IPv6
+
+IPv6 is off in the default `values.yaml`. An empty `config: {}` does not switch it on, because the chart's values are
+merged with yours; the v6 CIDRs have to be cleared explicitly:
+
+```yaml
+config:
+  vpn:
+    cidrv6: null
+  dns:
+    upstream:
+      - 1.1.1.1
+      - 2606:4700:4700::1111
+```
 
 ## Uninstalling the Chart
 
@@ -98,7 +128,7 @@ ingress:
 |-----|------|---------|-------------|
 | config | object | `{}` | inline wg-access-server config ([config.yaml](https://www.freie-netze.org/wg-access-server/2-configuration/#the-config-file-configyaml)) |
 | config.enableMetadata | bool | `false` | Collect device metadata (last handshake, RX/TX). Required for "Last seen" in the web UI. |
-| config.enableDeviceMetrics | bool | `true` | Expose device-level Prometheus metrics on `/metrics` (only effective when metadata is enabled). |
+| config.enableDeviceMetrics | bool | `false` | Expose device-level Prometheus metrics on `/metrics` (only effective when metadata is enabled). |
 | config.metrics.basicAuth.username | string | `""` | Username required for accessing `/metrics`. Leave empty for no auth. |
 | config.metrics.basicAuth.passwordHash | string | `""` | Bcrypt hash of the password required for `/metrics`. Must be set together with the username. |
 | config.metrics.maxDeviceSeries | int | `1000` (server default) | Caps how many devices are exported as individual series on `/metrics`. Device names are user controlled, so an uncapped export lets any user inflate the scraping Prometheus' cardinality. Negative removes the cap, `0` exports aggregates only. |
