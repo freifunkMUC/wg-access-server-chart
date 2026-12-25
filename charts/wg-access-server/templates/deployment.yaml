@@ -1,4 +1,10 @@
 {{- $fullName := include "wg-access-server.name" . -}}
+{{- if and (not .Values.storage.enabled) (gt (int .Values.replicas) 1) -}}
+{{- fail "replicas > 1 needs storage.enabled: every pod would open its own sqlite database" -}}
+{{- end -}}
+{{- if and (not .Values.storage.enabled) .Values.storage.uri -}}
+{{- fail "storage.uri is set but storage.enabled is false: the server would use sqlite and ignore the uri" -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,7 +14,7 @@ metadata:
 spec:
   replicas: {{ .Values.replicas }}
   strategy:
-    {{- if .Values.persistence.enabled  }}
+    {{- if or .Values.persistence.enabled .Values.hostNetwork }}
     type: {{ .Values.strategy.type | default "Recreate" | quote }}
     {{- else }}
     type: {{ .Values.strategy.type | default "RollingUpdate" | quote }}
@@ -31,6 +37,7 @@ spec:
         {{- end }}
     spec:
       hostNetwork: {{ .Values.hostNetwork | default "false" }}
+      automountServiceAccountToken: false
     {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -109,6 +116,7 @@ spec:
               mountPath: /dev/net/tun
             - name: mods
               mountPath: /lib/modules
+              readOnly: true
             {{- if not .Values.storage.enabled }}
             - name: data
               mountPath: /data
@@ -143,7 +151,7 @@ spec:
         - name: data
         {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:
-            claimName: {{ if .Values.persistence.existingClaim }}{{ .Values.persistence.existingClaim }}{{- else }}{{ $fullName }}{{- end }}
+            claimName: {{ if .Values.persistence.existingClaim }}{{ .Values.persistence.existingClaim }}{{- else }}{{ include "wg-access-server.fullname" . }}{{- end }}
         {{- else }}
           emptyDir: {}
         {{- end }}
