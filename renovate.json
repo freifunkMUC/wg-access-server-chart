@@ -4,5 +4,15 @@
   "timezone": "Europe/Berlin",
   "labels": ["dependencies"],
   "minimumReleaseAge": "3 days",
-  "vulnerabilityAlerts": { "labels": ["security"] }
+  "vulnerabilityAlerts": { "labels": ["security"] },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "appVersion is the default image tag of the chart",
+      "managerFilePatterns": ["/^charts/[^/]+/Chart\\.yaml$/"],
+      "matchStrings": ["appVersion: (?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "depNameTemplate": "ghcr.io/freifunkmuc/wg-access-server",
+      "datasourceTemplate": "docker"
+    }
+  ]
 }
