@@ -49,6 +49,10 @@ spec:
         - name: merge-config
           image: mikefarah/yq:4
           command: ["sh", "-c", "yq '. *= load(\"/secret-config.yaml\")' /configmap-config.yaml > /merged-config/config.yaml "]
+          {{- with .Values.configMergeSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - mountPath: /merged-config
               name: merged-config

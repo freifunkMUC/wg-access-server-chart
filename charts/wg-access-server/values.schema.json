@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "web": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "type": "object",
+          "properties": {
+            "adminUsername": { "type": ["string", "null"] },
+            "adminPassword": { "type": ["string", "number", "null"] },
+            "existingSecret": { "type": ["string", "null"] },
+            "basicAuthEnabled": { "type": "boolean" }
+          }
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["ClusterIP", "NodePort", "LoadBalancer"] }
+          }
+        }
+      }
+    },
+    "wireguard": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "type": "object",
+          "properties": {
+            "privateKey": { "type": ["string", "null"] },
+            "existingSecret": { "type": ["string", "null"] }
+          }
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "nodePort": { "type": ["integer", "null"], "minimum": 1, "maximum": 65535 }
+          }
+        }
+      }
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "existingClaim": { "type": ["string", "null"] },
+        "size": { "type": "string" }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "hosts": { "type": "array", "items": { "type": "string" } },
+        "tls": { "type": "array" }
+      }
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string" },
+        "tag": { "type": ["string", "null"] },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "replicas": { "type": "integer", "minimum": 0 },
+    "hostNetwork": { "type": "boolean" },
+    "securityContext": { "type": "object" },
+    "configMergeSecurityContext": { "type": ["object", "null"] },
+    "podLabels": { "type": "object" },
+    "podAnnotations": { "type": "object" }
+  }
+}
