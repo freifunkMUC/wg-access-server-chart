@@ -208,9 +208,6 @@ nameOverride: ""
 
 fullnameOverride: ""
 
-# Optional Kubernetes target version override for Ingress API selection.
-kubeTargetVersionOverride: ""
-
 hostNetwork: false
 
 imagePullSecrets: []

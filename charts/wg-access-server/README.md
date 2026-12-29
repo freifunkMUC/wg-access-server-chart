@@ -90,6 +90,12 @@ config:
 - The init container which merges `secretConfig` drops all capabilities and runs with a read-only root filesystem and the
   `RuntimeDefault` seccomp profile (`configMergeSecurityContext`).
 
+## Upgrading to 1.8.0
+
+- The chart needs Kubernetes 1.20 or newer (`kubeVersion`).
+- The Ingress is always `networking.k8s.io/v1`; the `v1beta1` API it could fall back to was removed in Kubernetes 1.22.
+  `kubeTargetVersionOverride`, which only chose between the two, is gone and ignored if still set.
+
 ## Uninstalling the Chart
 
 To uninstall/delete the `wireguard` deployment:
@@ -201,7 +207,6 @@ ingress:
 | ingress.tls | list | `[]` |  |
 | nameOverride | string | `""` |  |
 | fullnameOverride | string | `""` |  |
-| kubeTargetVersionOverride | string | `""` | Override Kubernetes target version for ingress API selection logic. |
 | hostNetwork | bool | `false` | Use host networking for the pod. |
 | imagePullSecrets | list | `[]` |  |
 | image.repository | string | `"ghcr.io/freifunkmuc/wg-access-server"` |  |
