@@ -257,6 +257,16 @@ securityContext:
     drop: ['ALL']
     add: ['NET_ADMIN']
 
+# securityContext of the init container that merges secretConfig into the config. It only
+# reads the two files and writes the result to an emptyDir.
+configMergeSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  seccompProfile:
+    type: RuntimeDefault
+  capabilities:
+    drop: ['ALL']
+
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
   # choice for the user. This also increases chances charts run on environments with little
@@ -288,7 +298,7 @@ readinessProbe:
 
 livenessProbe:
   httpGet:
-    path: /health
+    path: /health/live
     port: 8000
     scheme: HTTP
   initialDelaySeconds: 10

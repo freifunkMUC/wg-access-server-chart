@@ -12,7 +12,14 @@ A WireGuard private key and an admin password have to be set, there are no defau
 
 Per default persistence is disabled and devices will not persist. To enable persistence, set `persistence.enabled`.
 
-Because IPv6 on Kubernetes is disabled by default in most clusters and can't be enabled on a per-pod basis, the default `values.yaml` disables it for the VPN as well. If you have a cluster with working IPv6, set `config: {}` in your `values.yaml` or specify a custom VPN-internal prefix under `config.vpn.cidrv6`.
+Because IPv6 on Kubernetes is disabled by default in most clusters and can't be enabled on a per-pod basis, the default `values.yaml` disables it for the VPN as well. If you have a cluster with working IPv6, see [IPv6](#ipv6).
+
+### What VPN clients can reach
+
+With `config.vpn.nat44` (the default) traffic of VPN clients leaves from the pod's address. Clients can therefore reach
+whatever the pod can, including other pods and Services of the cluster. To restrict this, leave the cluster's networks out
+of `config.vpn.allowedIPs` (enforced by the server unless `config.vpn.firewall` is `none`) or limit the pod's egress with
+a NetworkPolicy. `config.vpn.clientIsolation` only separates the clients from each other.
 
 ### Metadata & Metrics
 
@@ -73,6 +80,15 @@ config:
       - 1.1.1.1
       - 2606:4700:4700::1111
 ```
+
+## Upgrading to 1.7.0 (wg-access-server v1.6.0)
+
+- The liveness probe asks `/health/live`, which leaves the database out: a database outage no longer restarts the server.
+  Older server versions answer it like `/health`.
+- The chart has a `values.schema.json`: values of the wrong type or unknown `type`/`pullPolicy` spellings now stop the
+  installation or upgrade instead of producing a broken object.
+- The init container which merges `secretConfig` drops all capabilities and runs with a read-only root filesystem and the
+  `RuntimeDefault` seccomp profile (`configMergeSecurityContext`).
 
 ## Uninstalling the Chart
 
@@ -148,14 +164,17 @@ ingress:
 | secretConfig.secretRefKeys.config | string | `"secretConfig"` | Secret key containing secret config overlay content. |
 | web.config.adminUsername | string | `"admin"` |  |
 | web.config.adminPassword | string | `""` | REQUIRED unless `web.config.existingSecret` is set or `web.config.basicAuthEnabled` is `false` |
-| web.config.basicAuthEnabled | bool | `true` | Enable HTTP basic auth for the web UI. |
+| web.config.basicAuthEnabled | bool | `true` | Enable HTTP basic auth for the web UI. Only disable with another sign-in under `config.auth` or `secretConfig`. |
 | web.config.existingSecret | string | `""` | Use an existing secret for web admin credentials. |
+| web.config.secretRefKeys.adminUsername | string | `"adminUsername"` | Key of the user name in the secret |
+| web.config.secretRefKeys.adminPassword | string | `"adminPassword"` | Key of the password in the secret |
 | web.service.annotations | object | `{}` |  |
 | web.service.externalTrafficPolicy | string | `""` |  |
 | web.service.type | string | `"ClusterIP"` |  |
 | web.service.loadBalancerIP | string | `""` |  |
 | wireguard.config.privateKey | string | `""` | REQUIRED - A wireguard private key. You can generate one using `$ wg genkey` |
 | wireguard.config.existingSecret | string | `""` | Use an existing secret for the WireGuard private key. |
+| wireguard.config.secretRefKeys.privateKey | string | `"privateKey"` | Key of the private key in the secret |
 | wireguard.service.annotations | object | `{}` |  |
 | wireguard.service.type | string | `"ClusterIP"` |  |
 | wireguard.service.sessionAffinity | string | `"ClientIP"` |  |
@@ -163,7 +182,8 @@ ingress:
 | wireguard.service.ipFamilyPolicy | string | `"SingleStack"` |  |
 | wireguard.service.loadBalancerIP | string | `""` |  |
 | wireguard.service.port | int | `51820` |  |
-| wireguard.service.nodePort | int | `""` | Use available port from range 30000-32768 |
+| wireguard.service.nodePort | int | unset | Use available port from range 30000-32768 |
+| wireguard.service.externalIPs | list | `[]` | Only used with service type `NodePort` |
 | storage.enabled | bool | `false` |  |
 | storage.uri | string | `""` | A storage backend connection string |
 | storage.existingSecret | string | `""` | Use existing storage secret |
@@ -192,6 +212,13 @@ ingress:
 | podLabels | object | `{}` | Extra labels merged into the pod template, alongside the chart's own selector labels. |
 | podAnnotations | object | `{}` | Extra annotations merged into the pod template, alongside the chart's own checksum annotations. |
 | resources | object | `{}` | pod cpu/memory resource requests and limits |
+| securityContext | object | see `values.yaml` | `securityContext` of the application container; replaces the whole block, keep `NET_ADMIN` |
+| configMergeSecurityContext | object | see `values.yaml` | `securityContext` of the init container which merges `secretConfig` |
+| initContainers | list | `[]` | Additional init containers |
+| extraVolumes | list | `""` | Additional volumes of the pod |
+| extraVolumeMounts | list | `""` | Additional volume mounts of the application container |
+| readinessProbe | object | `GET /health` on port 8000 |  |
+| livenessProbe | object | `GET /health/live` on port 8000 |  |
 | nodeSelector | object | `{}` |  |
 | tolerations | list | `[]` |  |
 | affinity | object | `{}` |  |

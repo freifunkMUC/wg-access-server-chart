@@ -29,11 +29,44 @@ jobs:
         run: |
           changed=$(ct list-changed --config ct.yaml)
           if [[ -n "$changed" ]]; then
-            echo "::set-output name=changed::true"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run chart-testing (lint)
         run: ct lint --config ct.yaml
+
+      - name: Render the chart
+        run: |
+          render() {
+            helm template t charts/wg-access-server -f charts/wg-access-server/ci/test-values.yaml "$@"
+            echo '---'
+          }
+          {
+            render
+            render --set persistence.enabled=true --set fullnameOverride=vpn \
+              --set ingress.enabled=true --set 'ingress.hosts[0]=vpn.example.com'
+            render --set storage.enabled=true --set storage.uri=postgresql://u:p@db/wg --set replicas=2 --set hostNetwork=true
+            render --set secretConfig.config.loglevel=debug
+          } > rendered.yaml
+
+      - name: Validate the manifests
+        uses: docker://ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
+        with:
+          args: -strict -summary rendered.yaml
+
+      - name: Check that invalid values are refused
+        run: |
+          refuse() {
+            if helm template t charts/wg-access-server "$@" >/dev/null 2>&1; then
+              echo "rendered although it must be refused: $*"
+              exit 1
+            fi
+          }
+          test=charts/wg-access-server/ci/test-values.yaml
+          refuse # no private key, no admin password
+          refuse -f "$test" --set replicas=2
+          refuse -f "$test" --set storage.uri=postgresql://u:p@db/wg
+          refuse -f "$test" --set web.service.type=Loadbalancer
 
       - name: Create kind cluster
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
