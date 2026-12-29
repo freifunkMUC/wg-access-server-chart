@@ -135,6 +135,7 @@ web:
       adminPassword: "adminPassword"
     adminUsername: "admin"
     # REQUIRED unless existingSecret is set or basicAuthEnabled is false.
+    # Keep it in quotes: YAML reads an unquoted 007 as 7 and 0x1F as 31.
     adminPassword: ""
     basicAuthEnabled: true
   service:
@@ -207,9 +208,6 @@ extraVolumeMounts: ""
 nameOverride: ""
 
 fullnameOverride: ""
-
-# Optional Kubernetes target version override for Ingress API selection.
-kubeTargetVersionOverride: ""
 
 hostNetwork: false
 

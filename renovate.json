@@ -13,6 +13,13 @@
       "matchStrings": ["appVersion: (?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"],
       "depNameTemplate": "ghcr.io/freifunkmuc/wg-access-server",
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "images written into a template, which no built-in manager reads",
+      "managerFilePatterns": ["/^charts/[^/]+/templates/.+\\.yaml$/"],
+      "matchStrings": ["image: (?<depName>mikefarah/yq):(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "datasourceTemplate": "docker"
     }
   ]
 }

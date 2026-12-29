@@ -1,5 +1,7 @@
 apiVersion: v2
-appVersion: v1.6.0
+appVersion: v1.8.0
 description: A WireGuard VPN Access Server
 name: wg-access-server
-version: 1.7.0
+version: 1.8.0
+# ipFamilyPolicy of the WireGuard service needs 1.20, the Ingress (networking.k8s.io/v1) 1.19
+kubeVersion: ">=1.20.0-0"

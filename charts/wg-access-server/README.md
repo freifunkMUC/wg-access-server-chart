@@ -90,6 +90,20 @@ config:
 - The init container which merges `secretConfig` drops all capabilities and runs with a read-only root filesystem and the
   `RuntimeDefault` seccomp profile (`configMergeSecurityContext`).
 
+## Upgrading to 1.8.0 (wg-access-server v1.8.0)
+
+- The server moves from v1.6.0 to v1.8.0, which closes several security holes. Read the upgrade notes of
+  [v1.7.0](https://github.com/freifunkMUC/wg-access-server/releases/tag/v1.7.0) and
+  [v1.8.0](https://github.com/freifunkMUC/wg-access-server/releases/tag/v1.8.0) first: identity providers without a
+  `name`, access rules and the admin password behave differently.
+- The chart needs Kubernetes 1.20 or newer (`kubeVersion`).
+- The Ingress is always `networking.k8s.io/v1`; the `v1beta1` API it could fall back to was removed in Kubernetes 1.22.
+  `kubeTargetVersionOverride`, which only chose between the two, is gone and ignored if still set.
+- The init container which merges `secretConfig` runs `mikefarah/yq` in a fixed version instead of the moving tag `4`.
+- A `web.config.adminPassword` written as an unquoted number of 1000000 or more used to reach the server in scientific
+  notation (`1234567` as `1.234567e+06`). It now arrives as written, so **such a password changes** with this upgrade;
+  a number too large to be kept exactly is refused. Quote passwords made of digits: YAML still reads `007` as `7`.
+
 ## Uninstalling the Chart
 
 To uninstall/delete the `wireguard` deployment:
@@ -201,7 +215,6 @@ ingress:
 | ingress.tls | list | `[]` |  |
 | nameOverride | string | `""` |  |
 | fullnameOverride | string | `""` |  |
-| kubeTargetVersionOverride | string | `""` | Override Kubernetes target version for ingress API selection logic. |
 | hostNetwork | bool | `false` | Use host networking for the pod. |
 | imagePullSecrets | list | `[]` |  |
 | image.repository | string | `"ghcr.io/freifunkmuc/wg-access-server"` |  |
