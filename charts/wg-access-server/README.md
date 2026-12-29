@@ -96,6 +96,9 @@ config:
 - The Ingress is always `networking.k8s.io/v1`; the `v1beta1` API it could fall back to was removed in Kubernetes 1.22.
   `kubeTargetVersionOverride`, which only chose between the two, is gone and ignored if still set.
 - The init container which merges `secretConfig` runs `mikefarah/yq` in a fixed version instead of the moving tag `4`.
+- A `web.config.adminPassword` written as an unquoted number of 1000000 or more used to reach the server in scientific
+  notation (`1234567` as `1.234567e+06`). It now arrives as written, so **such a password changes** with this upgrade;
+  a number too large to be kept exactly is refused. Quote passwords made of digits: YAML still reads `007` as `7`.
 
 ## Uninstalling the Chart
 

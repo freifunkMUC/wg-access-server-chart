@@ -51,7 +51,15 @@ app.kubernetes.io/instance: {{ include "wg-access-server.name" . }}
 The admin password. The former default is refused too: --reuse-values carries it over from an older release.
 */}}
 {{- define "wg-access-server.adminPassword" -}}
-{{- $password := toString (default "" .Values.web.config.adminPassword) -}}
+{{- $raw := default "" .Values.web.config.adminPassword -}}
+{{- $password := toString $raw -}}
+{{- /* a number in a values file arrives as a float, which from 1000000 on would be written as 1.234567e+06 */ -}}
+{{- if and (kindIs "float64" $raw) (contains "e+" $password) -}}
+{{- if or (ne (floor $raw) $raw) (ge $raw 9007199254740992.0) (le $raw -9007199254740992.0) -}}
+{{- fail "web.config.adminPassword is a number which cannot be kept as written: put it in quotes" -}}
+{{- end -}}
+{{- $password = printf "%.0f" $raw -}}
+{{- end -}}
 {{- if not $password -}}
 {{- fail "web.config.adminPassword is required: set it, use web.config.existingSecret, or set web.config.basicAuthEnabled to false if another login such as OIDC is configured" -}}
 {{- else if eq $password "admin" -}}
