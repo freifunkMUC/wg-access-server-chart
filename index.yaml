@@ -2,6 +2,16 @@ apiVersion: v1
 entries:
   wg-access-server:
   - apiVersion: v2
+    appVersion: v1.8.0
+    created: "2026-12-29T22:08:01.275089273Z"
+    description: A WireGuard VPN Access Server
+    digest: 05a360b6ebfdf2e692733dca169758551aeb8faa2de69bd4d85a18d64473dd1b
+    kubeVersion: '>=1.20.0-0'
+    name: wg-access-server
+    urls:
+    - https://github.com/freifunkMUC/wg-access-server-chart/releases/download/wg-access-server-1.8.0/wg-access-server-1.8.0.tgz
+    version: 1.8.0
+  - apiVersion: v2
     appVersion: v1.6.0
     created: "2026-12-29T00:28:30.896946165Z"
     description: A WireGuard VPN Access Server
@@ -199,4 +209,4 @@ entries:
     urls:
     - https://github.com/freifunkMUC/wg-access-server-chart/releases/download/wg-access-server-0.9.7/wg-access-server-0.9.7.tgz
     version: 0.9.7
-generated: "2026-12-29T00:28:30.89703702Z"
+generated: "2026-12-29T22:08:01.275351505Z"
