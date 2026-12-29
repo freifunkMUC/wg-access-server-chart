@@ -90,8 +90,12 @@ config:
 - The init container which merges `secretConfig` drops all capabilities and runs with a read-only root filesystem and the
   `RuntimeDefault` seccomp profile (`configMergeSecurityContext`).
 
-## Upgrading to 1.8.0
+## Upgrading to 1.8.0 (wg-access-server v1.8.0)
 
+- The server moves from v1.6.0 to v1.8.0, which closes several security holes. Read the upgrade notes of
+  [v1.7.0](https://github.com/freifunkMUC/wg-access-server/releases/tag/v1.7.0) and
+  [v1.8.0](https://github.com/freifunkMUC/wg-access-server/releases/tag/v1.8.0) first: identity providers without a
+  `name`, access rules and the admin password behave differently.
 - The chart needs Kubernetes 1.20 or newer (`kubeVersion`).
 - The Ingress is always `networking.k8s.io/v1`; the `v1beta1` API it could fall back to was removed in Kubernetes 1.22.
   `kubeTargetVersionOverride`, which only chose between the two, is gone and ignored if still set.
