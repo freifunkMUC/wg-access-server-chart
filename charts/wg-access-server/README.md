@@ -81,8 +81,10 @@ config:
       - 2606:4700:4700::1111
 ```
 
-## Upgrading to 1.7.0
+## Upgrading to 1.7.0 (wg-access-server v1.6.0)
 
+- The liveness probe asks `/health/live`, which leaves the database out: a database outage no longer restarts the server.
+  Older server versions answer it like `/health`.
 - The chart has a `values.schema.json`: values of the wrong type or unknown `type`/`pullPolicy` spellings now stop the
   installation or upgrade instead of producing a broken object.
 - The init container which merges `secretConfig` drops all capabilities and runs with a read-only root filesystem and the
@@ -216,7 +218,7 @@ ingress:
 | extraVolumes | list | `""` | Additional volumes of the pod |
 | extraVolumeMounts | list | `""` | Additional volume mounts of the application container |
 | readinessProbe | object | `GET /health` on port 8000 |  |
-| livenessProbe | object | `GET /health` on port 8000 |  |
+| livenessProbe | object | `GET /health/live` on port 8000 |  |
 | nodeSelector | object | `{}` |  |
 | tolerations | list | `[]` |  |
 | affinity | object | `{}` |  |
